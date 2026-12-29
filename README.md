@@ -57,7 +57,7 @@ west build -b bbc_microbit_v2 -d ../microbit-zephyr-tilt-led/build ../microbit-z
 
 ## 実験1：左右の傾き
 
-`.zephyr-workspace` の中でビルド：
+新規環境の場合は `.zephyr-workspace` の中で次のようにビルドします（前回の環境を再利用する場合は上記の再利用用コマンドを使います）。
 
 ```bash
 west build -b bbc_microbit_v2 -d ../build ..
@@ -75,9 +75,35 @@ west build -b bbc_microbit_v2 -d ../build ..
 
 `#define POLL_MS 500` を `50` に変更し、同じコマンドで再ビルド、書き込み。読み取り間隔を変えて、ゆっくり・素早く傾けたときの反応を比べます。センサー自体の出力更新は50Hzのままです。500ms/50msは待機時間であり厳密な周期や遅延の保証値ではありません。
 
+## 実験3：センサーの更新周波数（発展）
+
+待機時間を `POLL_MS 1` にすると、読み取りを試みる頻度を増やせます。ただし50Hzのセンサーは20msに1回更新され、1msに1回新しい値が得られるわけではありません。
+
+センサー自身の更新周波数（ODR）を変更するには、`prj.conf` の設定を変更します。ODRの設定は1つだけ指定します。
+
+| ODR | 更新間隔（公称） | 設定 |
+|---|---:|---|
+| 50Hz | 20ms | `CONFIG_LIS2DH_ODR_4=y` |
+| 100Hz | 10ms | `CONFIG_LIS2DH_ODR_5=y` |
+| 200Hz | 5ms | `CONFIG_LIS2DH_ODR_6=y` |
+| 400Hz | 2.5ms | `CONFIG_LIS2DH_ODR_7=y` |
+
+`POLL_MS` を5にそろえ、50Hzと200Hzで再ビルド・書き込みして比較してください。通信や演算、LED更新にも時間がかかるので、これは実際の読み取り周期や応答時間を保証するものではありません。
+
+[Zephyrのドライバ設定（使用版）](https://github.com/nrfconnect/sdk-zephyr/blob/3758bcbfa5cd749d977e2600b6687104b8948243/drivers/sensor/lis2dh/Kconfig)、[LSM303AGRの仕様書](https://www.st.com/resource/en/datasheet/lsm303agr.pdf)
+
 ## 発展：前後の傾き
 
 `extras/tilt_xy.c` は上下左右の9か所に光の点を表示する発展サンプルです。元の `src/main.c` を別の場所に控え、`extras/tilt_xy.c` の内容を `src/main.c` に貼り付けて再ビルドします。50msで、左右・前後の傾きをそれぞれ3段階に分けます。上下が逆の場合は `Y_DIRECTION` を -1 に変更できます。
+
+## 実機確認（2026年12月29日）
+
+- 500ms版：水平・左・右の各LED位置が期待どおりに点灯。
+- 50ms版・1ms版：いずれも動作。待機時間を短くするほど機敏になると感じた（体感比較）。
+- 待機5msでODR50Hzと200Hz：いずれも動作し、体感で差を感じた。
+- XY版：前後・左右・斜めの9か所すべての点灯を確認。
+
+使用したmicro:bit v2での確認結果です。応答時間・正確なセンサー実行周期を測定した結果ではありません。別のセンサーを搭載する基板は未確認です。
 
 ## バージョンとライセンス
 
